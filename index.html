@@ -20,9 +20,10 @@
 @media (prefers-color-scheme:dark){:root{--color-fg:#ececf1;--color-fg-muted:#a1a1aa;--color-bg:#121214;--color-panel:#1e1e22;
   --color-border-line:#33333a;--color-ok:#4ade80;--color-warn:#f59e0b;--color-bad:#f87171}}
 html,body{margin:0;background:var(--color-bg);color:var(--color-fg);-webkit-text-size-adjust:100%}
-body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--color-bg);z-index:25}
+html.hq-app{scroll-padding-top:calc(env(safe-area-inset-top) + 8px);scroll-padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#37003c;z-index:25}
 #dash-root{padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 12px)}
-#dash-root .fb-tabs{top:env(safe-area-inset-top)}
+.hq-app #dash-root{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
 .hq-gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;text-align:center;color:#fff;
   background:radial-gradient(120% 80% at 80% 0%,#5a0063 0%,#37003c 55%,#240028 100%);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .hq-gate img{width:96px;height:96px;border-radius:22px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
@@ -32,6 +33,13 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 .hq-gate input{flex:1;min-width:0;height:44px;padding:0 12px;border:0;border-radius:12px;font-size:16px}
 .hq-gate button{height:44px;padding:0 18px;border:0;border-radius:12px;background:#00ff85;color:#21002a;font-size:15px;font-weight:800}
 .hq-gate .err{min-height:18px;margin-top:12px;font-size:13px;color:#ffb3c7}
+.hq-gate{transition:opacity .5s cubic-bezier(.22,1,.36,1),visibility .5s}
+.hq-gate.out{opacity:0;visibility:hidden;pointer-events:none}
+.hq-gate img{transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.hq-gate.out img{transform:scale(1.12)}
+@media (prefers-reduced-motion:no-preference){.hq-gate:not(.out) img{animation:hq-breathe 1.6s ease-in-out infinite}}
+@media (prefers-reduced-motion:reduce){.hq-gate,.hq-gate img{transition:none}}
+@keyframes hq-breathe{50%{transform:scale(1.05)}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -51,7 +59,8 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 <div id="dash-root"></div>
 <script>
 (() => {
-  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = '1dd75673ddfd', STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
+  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = 'c3af7f47ec55', STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
+  document.documentElement.classList.add('hq-app');   // the page's app layout: tab bar at the bottom, large titles
   const $ = (id) => document.getElementById(id);
 
   // the dashboard's runtime, as the page uses it: tables from the data file, drawings, filters that do nothing
@@ -93,7 +102,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
     draw: (name, fn) => { if (fn === undefined) run(name); else draws[name] = fn; },
     onData: (fn) => { try { fn(); } catch (e) { console.error(e); } },
     calc: () => {}, setLink: () => {}, params: () => ({}), setParams: () => {}, resetParams: () => {}, refresh: () => {},
-    colors: ['#2f6fde', '#e2732b', '#16a34a', '#9333ea'],
+    colors: ['#7c3aed', '#06b6d4', '#16a34a', '#f59e0b'],
   };
   const start = () => {
     runIn(document.getElementById('dash-root'));
@@ -163,7 +172,9 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
       document.body.append(s);
     }
     start();
-    $('hq-gate').hidden = true;
+    const gate = $('hq-gate');
+    gate.classList.add('out');
+    setTimeout(() => { gate.hidden = true; }, 520);
   }
   const ask = (msg, err) => {
     $('hq-msg').textContent = msg;
