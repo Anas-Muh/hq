@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ANAS PL</title>
+<meta name="theme-color" content="#37003c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ANAS PL">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--color-fg:#16181d;--color-fg-muted:#5f6672;--color-bg:#f4f4f6;--color-panel:#ffffff;--color-border-line:#e3e3e8;
+  --color-ok:#15803d;--color-warn:#b45309;--color-bad:#c0262d;--cds-radius:14px}
+@media (prefers-color-scheme:dark){:root{--color-fg:#ececf1;--color-fg-muted:#a1a1aa;--color-bg:#121214;--color-panel:#1e1e22;
+  --color-border-line:#33333a;--color-ok:#4ade80;--color-warn:#f59e0b;--color-bad:#f87171}}
+html,body{margin:0;background:var(--color-bg);color:var(--color-fg);-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--color-bg);z-index:25}
+#dash-root{padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 12px)}
+#dash-root .fb-tabs{top:env(safe-area-inset-top)}
+.hq-gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;text-align:center;color:#fff;
+  background:radial-gradient(120% 80% at 80% 0%,#5a0063 0%,#37003c 55%,#240028 100%);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.hq-gate img{width:96px;height:96px;border-radius:22px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
+.hq-gate h1{font-size:22px;letter-spacing:.5px;margin:18px 0 6px}
+.hq-gate p{margin:0 0 18px;font-size:14px;color:rgba(255,255,255,.82)}
+.hq-gate form{display:flex;gap:8px;width:min(340px,86vw);margin:0 auto}
+.hq-gate input{flex:1;min-width:0;height:44px;padding:0 12px;border:0;border-radius:12px;font-size:16px}
+.hq-gate button{height:44px;padding:0 18px;border:0;border-radius:12px;background:#00ff85;color:#21002a;font-size:15px;font-weight:800}
+.hq-gate .err{min-height:18px;margin-top:12px;font-size:13px;color:#ffb3c7}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="hq-gate" id="hq-gate">
+  <div>
+    <img src="icon-192.png" alt="">
+    <h1>ANAS PL</h1>
+    <p id="hq-msg">Opening…</p>
+    <form id="hq-form" hidden>
+      <input id="hq-key" type="password" placeholder="Paste your link" aria-label="Your link" autocomplete="off">
+      <button type="submit">Open</button>
+    </form>
+    <div class="err" id="hq-err"></div>
+  </div>
+</div>
+<div id="dash-root"></div>
+<script>
+(() => {
+  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = '1dd75673ddfd', STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
+  const $ = (id) => document.getElementById(id);
+
+  // the dashboard's runtime, as the page uses it: tables from the data file, drawings, filters that do nothing
+  const read = (k, dflt) => { try { const v = localStorage.getItem(k); return v === null ? dflt : JSON.parse(v); } catch (e) { return dflt; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const loaders = {}, draws = {}, cache = {};
+  const data = (id) => {
+    if (id === 'lineups') return {status: 'ok', data: read(LINEUPS, []), columns: []};
+    if (!cache[id]) {
+      if (!loaders[id]) cache[id] = {status: 'missing', data: []};
+      else {
+        try {
+          const rows = loaders[id].fn({answer: window.__DATA});
+          cache[id] = {status: 'ok', data: rows, columns: rows && rows[0] ? Object.keys(rows[0]) : []};
+        } catch (e) { cache[id] = {status: 'error', data: [], message: String(e)}; }
+      }
+    }
+    return cache[id];
+  };
+  const runEl = (name, el) => {
+    const d = draws[name];
+    if (!d || el.closest('[hidden]')) return;
+    try {
+      if (typeof d === 'function') d(el);
+      else {
+        if (!el.__made) { el.replaceChildren(); el.__made = (d.mount ? d.mount(el) : null) || {}; }
+        if (d.update) d.update(el, el.__made);
+      }
+    } catch (e) { console.error('drawing ' + name, e); }
+  };
+  const run = (name) => document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => runEl(name, el));
+  const runIn = (root) => {
+    if (root.hasAttribute && root.hasAttribute('data-draw')) runEl(root.getAttribute('data-draw'), root);
+    root.querySelectorAll('[data-draw]').forEach((el) => runEl(el.getAttribute('data-draw'), el));
+  };
+  window.dash = {
+    loader: (id, o) => { loaders[id] = o; },
+    data,
+    draw: (name, fn) => { if (fn === undefined) run(name); else draws[name] = fn; },
+    onData: (fn) => { try { fn(); } catch (e) { console.error(e); } },
+    calc: () => {}, setLink: () => {}, params: () => ({}), setParams: () => {}, resetParams: () => {}, refresh: () => {},
+    colors: ['#2f6fde', '#e2732b', '#16a34a', '#9333ea'],
+  };
+  const start = () => {
+    runIn(document.getElementById('dash-root'));
+    new MutationObserver((ms) => ms.forEach((m) => { if (m.oldValue !== null && !m.target.hasAttribute('hidden')) runIn(m.target); }))
+      .observe($('dash-root'), {subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden']});
+    let w = window.innerWidth, t = null;
+    window.addEventListener('resize', () => {
+      if (Math.abs(window.innerWidth - w) < 2) return;
+      w = window.innerWidth;
+      clearTimeout(t);
+      t = setTimeout(() => runIn($('dash-root')), 150);
+    });
+  };
+  // saved teams stay on this phone
+  const db = {
+    collection: () => ({add: async (row) => {
+      const id = 'l' + Date.now().toString(36);
+      if (!write(LINEUPS, [...read(LINEUPS, []), {...row, id}])) throw new Error('not saved');
+      setTimeout(() => run('t-saved'), 0);
+      return {id};
+    }}),
+    doc: (path) => ({delete: async () => {
+      const id = String(path).split('/').pop();
+      if (!write(LINEUPS, read(LINEUPS, []).filter((r) => r.id !== id))) throw new Error('not deleted');
+      setTimeout(() => run('t-saved'), 0);
+    }}),
+  };
+  window.claude = {use: async (name) => (name === 'db' ? db : name === 'user' ? {id: async () => 'me'} : null)};
+
+  // the key: from the link (#k=...), or kept on this phone from the last time
+  const keyFrom = (text) => {
+    const s = String(text || '').trim();
+    const m = s.match(/[#&?]k=([A-Za-z0-9_-]{40,50})/) || s.match(/^([A-Za-z0-9_-]{40,50})$/);
+    return m ? m[1] : null;
+  };
+  const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
+  const curve = {name: 'ECDH', namedCurve: 'P-256'};
+  async function unlock(d) {
+    const res = await fetch('app.bin?v=' + BUILD, {cache: 'no-cache'});
+    if (!res.ok) throw Object.assign(new Error('load'), {kind: 'load'});
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf[0] !== 1) throw Object.assign(new Error('format'), {kind: 'load'});
+    let plain;
+    try {
+      const mine = await crypto.subtle.importKey('jwk', {kty: 'EC', crv: 'P-256', x: PUB.x, y: PUB.y, d, ext: true}, curve, false, ['deriveBits']);
+      const theirs = await crypto.subtle.importKey('raw', buf.slice(1, 66), curve, false, []);
+      const shared = new Uint8Array(await crypto.subtle.deriveBits({name: 'ECDH', public: theirs}, mine, 256));
+      const tag = new TextEncoder().encode('hq1'), km = new Uint8Array(shared.length + tag.length);
+      km.set(shared); km.set(tag, shared.length);
+      const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', km), 'AES-GCM', false, ['decrypt']);
+      plain = await crypto.subtle.decrypt({name: 'AES-GCM', iv: buf.slice(66, 78)}, key, buf.slice(78));
+    } catch (e) { throw Object.assign(new Error('key'), {kind: 'key'}); }
+    const text = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return JSON.parse(text);
+  }
+  let booted = false;
+  function boot(app) {
+    booted = true;
+    window.__DATA = app.data;
+    const style = document.createElement('style');
+    style.textContent = app.css;
+    document.head.append(style);
+    $('dash-root').innerHTML = app.html;
+    for (const code of app.js) {
+      const s = document.createElement('script');
+      s.textContent = code;
+      document.body.append(s);
+    }
+    start();
+    $('hq-gate').hidden = true;
+  }
+  const ask = (msg, err) => {
+    $('hq-msg').textContent = msg;
+    $('hq-err').textContent = err || '';
+    $('hq-form').hidden = false;
+  };
+  async function go(d, typed) {
+    if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') { ask('This browser is too old for this app.'); return; }
+    $('hq-msg').textContent = 'Opening…';
+    try {
+      const app = await unlock(d);
+      try { localStorage.setItem(STORE, d); } catch (e) { /* private mode */ }
+      boot(app);
+    } catch (e) {
+      if (e.kind === 'key') { try { if (!typed) localStorage.removeItem(STORE); } catch (x) { /* private mode */ } ask('This app is private. Open it with your link.', 'That link does not open this app.'); }
+      else ask('Could not load the app. Check your connection, then try again.', '');
+    }
+  }
+  $('hq-form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const d = keyFrom($('hq-key').value);
+    if (!d) { $('hq-err').textContent = 'Paste the whole link you were given.'; return; }
+    go(d, true);
+  });
+  // a link opened in this same tab while it is locked
+  window.addEventListener('hashchange', () => { const k = keyFrom(location.hash); if (k && !booted) go(k, false); });
+  let d = keyFrom(location.hash);
+  if (!d) { try { d = localStorage.getItem(STORE); } catch (e) { d = null; } }
+  if (d) go(d, false); else ask('This app is private. Open it with your link.');
+})();
+</script>
+</body>
+</html>
