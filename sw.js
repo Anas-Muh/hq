@@ -1,5 +1,7 @@
 // ANAS PL offline worker
 const CACHE = 'anaspl-v1';
+const KITCACHE = 'anaspl-kits-v1';   // the club shirts from the official game's image server, kept after their first load
+const KITS = 'https://fantasy.premierleague.com/dist/img/shirts/';
 const SHELL = ['index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const isApp = (u) => u.pathname.endsWith('/app.bin');
 async function keepApp(c, url, res) {
@@ -20,12 +22,23 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (k !== CACHE && k !== KITCACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
 const slow = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
 self.addEventListener('fetch', (e) => {
   const req = e.request, url = new URL(req.url);
+  if (req.method === 'GET' && req.url.startsWith(KITS)) {
+    e.respondWith((async () => {
+      const kc = await caches.open(KITCACHE);
+      const kept = await kc.match(req.url);
+      if (kept) return kept;
+      const r = await fetch(req);
+      e.waitUntil(kc.put(req.url, r.clone()).catch(() => null));
+      return r;
+    })());
+    return;
+  }
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   const scope = new URL(self.registration.scope);
   if (req.mode === 'navigate' || url.pathname === scope.pathname || url.pathname === scope.pathname + 'index.html') {
