@@ -61,7 +61,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 <div id="dash-root"></div>
 <script>
 (() => {
-  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = 'b651e2018f2a', STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
+  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = '83916abeb638', STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
   document.documentElement.classList.add('hq-app');   // the page's app layout: tab bar at the bottom, large titles
   const $ = (id) => document.getElementById(id);
 
@@ -82,21 +82,28 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
     }
     return cache[id];
   };
-  const runEl = (name, el) => {
+  // a tab that comes back shows what it showed, unless something asked for a new drawing while it was away or the
+  // screen changed size (8 Dec, speed): switching tabs then costs only the slide, not a rebuild of the whole page
+  let gen = 0;
+  const drawnAt = new WeakMap();
+  const runEl = (name, el, keep) => {
     const d = draws[name];
-    if (!d || el.closest('[hidden]')) return;
+    if (!d) return;
+    if (el.closest('[hidden]')) { drawnAt.delete(el); return; }
+    if (keep && typeof d === 'function' && drawnAt.get(el) === gen) return;
     try {
       if (typeof d === 'function') d(el);
       else {
         if (!el.__made) { el.replaceChildren(); el.__made = (d.mount ? d.mount(el) : null) || {}; }
         if (d.update) d.update(el, el.__made);
       }
+      drawnAt.set(el, gen);
     } catch (e) { console.error('drawing ' + name, e); }
   };
-  const run = (name) => document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => runEl(name, el));
-  const runIn = (root) => {
-    if (root.hasAttribute && root.hasAttribute('data-draw')) runEl(root.getAttribute('data-draw'), root);
-    root.querySelectorAll('[data-draw]').forEach((el) => runEl(el.getAttribute('data-draw'), el));
+  const run = (name) => document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => runEl(name, el, false));
+  const runIn = (root, keep) => {
+    if (root.hasAttribute && root.hasAttribute('data-draw')) runEl(root.getAttribute('data-draw'), root, keep);
+    root.querySelectorAll('[data-draw]').forEach((el) => runEl(el.getAttribute('data-draw'), el, keep));
   };
   window.dash = {
     loader: (id, o) => { loaders[id] = o; },
@@ -107,15 +114,18 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
     colors: ['#7c3aed', '#06b6d4', '#16a34a', '#f59e0b'],
   };
   const start = () => {
-    runIn(document.getElementById('dash-root'));
-    new MutationObserver((ms) => ms.forEach((m) => { if (m.oldValue !== null && !m.target.hasAttribute('hidden')) runIn(m.target); }))
-      .observe($('dash-root'), {subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden']});
+    runIn(document.getElementById('dash-root'), false);
+    // a whole tab coming back keeps its drawings; any other part that shows is drawn again, as before
+    new MutationObserver((ms) => ms.forEach((m) => {
+      if (m.oldValue !== null && !m.target.hasAttribute('hidden')) runIn(m.target, m.target.classList.contains('fb-page'));
+    })).observe($('dash-root'), {subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden']});
     let w = window.innerWidth, t = null;
     window.addEventListener('resize', () => {
       if (Math.abs(window.innerWidth - w) < 2) return;
       w = window.innerWidth;
+      gen++;   // every drawing is out of date at the new width, the hidden tabs too
       clearTimeout(t);
-      t = setTimeout(() => runIn($('dash-root')), 150);
+      t = setTimeout(() => runIn($('dash-root'), false), 150);
     });
   };
   // saved teams stay on this phone

@@ -42,8 +42,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   const scope = new URL(self.registration.scope);
   if (req.mode === 'navigate' || url.pathname === scope.pathname || url.pathname === scope.pathname + 'index.html') {
-    const net = fetch(url.pathname, {cache: 'no-cache'}).then(async (r) => {
-      if (r.ok) await (await caches.open(CACHE)).put('index.html', r.clone());
+    // the phone's copy is written while the page is already on its way: opening does not wait for the disk
+    const net = fetch(url.pathname, {cache: 'no-cache'}).then((r) => {
+      if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put('index.html', copy)).catch(() => null)); }
       return r;
     });
     e.waitUntil(net.catch(() => null));
