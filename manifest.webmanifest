@@ -2,8 +2,8 @@
  "name": "ANAS PL",
  "short_name": "ANAS PL",
  "display": "standalone",
- "background_color": "#37003c",
- "theme_color": "#37003c",
+ "background_color": "#0f0212",
+ "theme_color": "#0f0212",
  "icons": [
   {
    "src": "icon-192.png",

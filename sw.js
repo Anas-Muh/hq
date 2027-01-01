@@ -57,13 +57,21 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (isApp(url)) {
+    // a new build's app file comes from the network; when that fails, is refused or does not answer within 4 s, the app
+    // opens on the newest file kept here, and the new one is kept for the next time when it does come
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
       const kept = await c.match(req.url);
       if (kept) return kept;
-      const r = await fetch(req.url, {cache: 'no-cache'});
-      if (r.ok) e.waitUntil(keepApp(c, req.url, r.clone()));
-      return r;
+      const net = fetch(req.url, {cache: 'no-cache'}).then((r) => {
+        if (r.ok) e.waitUntil(keepApp(c, req.url, r.clone()));
+        return r;
+      });
+      e.waitUntil(net.catch(() => null));
+      const r = await Promise.race([net.catch(() => null), slow(4000)]);
+      if (r && r.ok) return r;
+      for (const k of await c.keys()) if (isApp(new URL(k.url))) return c.match(k);
+      return r || net;
     })());
     return;
   }

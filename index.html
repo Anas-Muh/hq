@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ANAS PL</title>
-<meta name="theme-color" content="#37003c">
+<meta name="theme-color" content="#0f0212">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ANAS PL">
@@ -15,19 +15,27 @@
 <link rel="dns-prefetch" href="https://fantasy.premierleague.com">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash-750x1334.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>
-:root{color-scheme:light dark;--color-fg:#16181d;--color-fg-muted:#5f6672;--color-bg:#f4f4f6;--color-panel:#ffffff;--color-border-line:#e3e3e8;
-  --color-ok:#15803d;--color-warn:#b45309;--color-bad:#c0262d;--cds-radius:14px}
-@media (prefers-color-scheme:dark){:root{--color-fg:#ececf1;--color-fg-muted:#a1a1aa;--color-bg:#121214;--color-panel:#1e1e22;
-  --color-border-line:#33333a;--color-ok:#4ade80;--color-warn:#f59e0b;--color-bad:#f87171}}
-html,body{margin:0;background:var(--color-bg);color:var(--color-fg);-webkit-text-size-adjust:100%}
+/* always dark: the night background and ink of the page (tools/dashboard_page/app.css), here too so nothing is light while the app opens */
+:root{color-scheme:dark}
+html,body{margin:0;background:#0f0212;color:#f5f0f7;-webkit-text-size-adjust:100%}
 html.hq-app{scroll-padding-top:calc(env(safe-area-inset-top) + 8px);scroll-padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
-body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#37003c;z-index:25}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#0f0212;z-index:25}
 #dash-root{padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 12px)}
 .hq-app #dash-root{padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
 .hq-gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;text-align:center;color:#fff;
-  background:radial-gradient(120% 80% at 80% 0%,#5a0063 0%,#37003c 55%,#240028 100%);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  background:#0f0212;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .hq-gate img{width:96px;height:96px;border-radius:22px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
 .hq-gate h1{font-size:22px;letter-spacing:.5px;margin:18px 0 6px}
 .hq-gate p{margin:0 0 18px;font-size:14px;color:rgba(255,255,255,.82)}
@@ -61,7 +69,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 <div id="dash-root"></div>
 <script>
 (() => {
-  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = 'f28025460552', STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
+  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = '8c9748d8240f', STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
   document.documentElement.classList.add('hq-app');   // the page's app layout: tab bar at the bottom, large titles
   const $ = (id) => document.getElementById(id);
 
@@ -111,7 +119,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
     draw: (name, fn) => { if (fn === undefined) run(name); else draws[name] = fn; },
     onData: (fn) => { try { fn(); } catch (e) { console.error(e); } },
     calc: () => {}, setLink: () => {}, params: () => ({}), setParams: () => {}, resetParams: () => {}, refresh: () => {},
-    colors: ['#7c3aed', '#06b6d4', '#16a34a', '#f59e0b'],
+    colors: ['#00ff85', '#f5f0f7', '#7fd6a6', '#dcb66f'],   // a chart's lines: the green, then white, so one colour stays loud
   };
   const start = () => {
     runIn(document.getElementById('dash-root'), false);
@@ -230,8 +238,15 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
       let last = null;
       try { last = JSON.parse(sessionStorage.getItem('anaspl-reload') || 'null'); } catch (e) { last = null; }
       if (last && last.b === m[1] && Date.now() - last.t < 120000) return;      // tried for this build a moment ago: no loop
+      // never under a player being dragged on the pitch: it looks again in a moment
+      if (document.documentElement.classList.contains('fb-grabbing')) { looked = 0; setTimeout(newer, 5000); return; }
       try { sessionStorage.setItem('anaspl-reload', JSON.stringify({b: m[1], t: Date.now()})); } catch (e) { /* private mode */ }
-      location.reload();
+      // the new build arrives softly: the opening screen fades back in, then the page loads again, on the tab it was on
+      const gate = $('hq-gate');
+      $('hq-msg').textContent = 'Updating…';
+      gate.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => gate.classList.remove('out')));
+      setTimeout(() => location.reload(), 350);
     } catch (e) { /* no connection: the copy on this phone stays */ }
   }
   document.addEventListener('visibilitychange', newer);
