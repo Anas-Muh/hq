@@ -61,7 +61,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 <div id="dash-root"></div>
 <script>
 (() => {
-  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = '64edb67117af', STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
+  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = '27e1afbbe619', STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
   document.documentElement.classList.add('hq-app');   // the page's app layout: tab bar at the bottom, large titles
   const $ = (id) => document.getElementById(id);
 
@@ -217,6 +217,26 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
   let d = keyFrom(location.hash);
   if (!d) { try { d = localStorage.getItem(STORE); } catch (e) { d = null; } }
   if (d) go(d, false); else ask('This app is private. Open it with your link.');
+  // a home-screen app stays open in the background for days, and a slow network opens the copy kept on the phone: back at
+  // the front, and once after opening, the page looks for a newer build and loads it (1 Jan: "the app did not update")
+  let looked = 0;
+  async function newer() {
+    if (document.hidden || Date.now() - looked < 10000) return;
+    looked = Date.now();
+    try {
+      const r = await fetch('index.html', {cache: 'no-store'});
+      const m = r.ok && (await r.text()).match(/BUILD = '([0-9a-f]{12})'/);
+      if (!m || m[1] === BUILD) return;
+      let last = null;
+      try { last = JSON.parse(sessionStorage.getItem('anaspl-reload') || 'null'); } catch (e) { last = null; }
+      if (last && last.b === m[1] && Date.now() - last.t < 120000) return;      // tried for this build a moment ago: no loop
+      try { sessionStorage.setItem('anaspl-reload', JSON.stringify({b: m[1], t: Date.now()})); } catch (e) { /* private mode */ }
+      location.reload();
+    } catch (e) { /* no connection: the copy on this phone stays */ }
+  }
+  document.addEventListener('visibilitychange', newer);
+  window.addEventListener('pageshow', newer);
+  setTimeout(newer, 4000);
   // the offline worker keeps the page and the locked app on this phone
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* opens online only */ }));
