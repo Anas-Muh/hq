@@ -58,7 +58,8 @@ self.addEventListener('fetch', (e) => {
   }
   if (isApp(url)) {
     // a new build's app file comes from the network; when that fails, is refused or does not answer within 4 s, the app
-    // opens on the newest file kept here, and the new one is kept for the next time when it does come
+    // opens on the newest file kept here, and the new one is kept for the next time when it does come. That older file
+    // says what it is, in a header (2 Jan): the page then goes on looking for its own, and loads again once it comes
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
       const kept = await c.match(req.url);
@@ -70,7 +71,7 @@ self.addEventListener('fetch', (e) => {
       e.waitUntil(net.catch(() => null));
       const r = await Promise.race([net.catch(() => null), slow(4000)]);
       if (r && r.ok) return r;
-      for (const k of await c.keys()) if (isApp(new URL(k.url))) return c.match(k);
+      for (const k of await c.keys()) if (isApp(new URL(k.url))) return new Response(await (await c.match(k)).blob(), {headers: {'x-anaspl-kept': '1'}});
       return r || net;
     })());
     return;

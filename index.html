@@ -69,7 +69,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 <div id="dash-root"></div>
 <script>
 (() => {
-  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = 'c6d69e46bb0a', STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
+  const PUB = {"x": "mjbZbwepPSnhbvz6-xuWA9wvOos7vZfvmn4hxyRvRI0", "y": "fmBkI7LB-eO-YJyHQCv7eYmQ95g3ow7_S00lT7rR7Zo"}, BUILD = '912dc804af4b', APP = 'app.bin?v=' + BUILD, STORE = 'anaspl-key', LINEUPS = 'anaspl-lineups';
   document.documentElement.classList.add('hq-app');   // the page's app layout: tab bar at the bottom, large titles
   const $ = (id) => document.getElementById(id);
 
@@ -161,7 +161,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
   const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
   const curve = {name: 'ECDH', namedCurve: 'P-256'};
   async function unlock(d) {
-    const res = await fetch('app.bin?v=' + BUILD, {cache: 'no-cache'});
+    const res = await own();
     if (!res.ok) throw Object.assign(new Error('load'), {kind: 'load'});
     const buf = new Uint8Array(await res.arrayBuffer());
     if (buf[0] !== 1) throw Object.assign(new Error('format'), {kind: 'load'});
@@ -179,6 +179,13 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
     return JSON.parse(text);
   }
   let booted = false;
+  // this build's app file. When it does not come, the offline worker answers with an older one it kept and says so in
+  // a header (2 Jan): the page remembers that it opened on such a file, and while it is open on one a look for its own
+  // is always half a minute away (the look it makes as it opens comes before that answer)
+  let stale = false, again = null;
+  const kept = (res) => res.headers.get('x-anaspl-kept') !== null;
+  const soon = () => { clearTimeout(again); if (stale) again = setTimeout(newer, 30000); };
+  const own = async () => { const res = await fetch(APP, {cache: 'no-cache'}); stale = kept(res); soon(); return res; };
   function boot(app) {
     booted = true;
     window.__DATA = app.data;
@@ -226,21 +233,38 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
   if (!d) { try { d = localStorage.getItem(STORE); } catch (e) { d = null; } }
   if (d) go(d, false); else ask('This app is private. Open it with your link.');
   // a home-screen app stays open in the background for days, and a slow network opens the copy kept on the phone: back at
-  // the front, and once after opening, the page looks for a newer build and loads it (1 Jan: "the app did not update")
+  // the front, and once after opening, the page looks for a newer build and loads it (1 Jan: "the app did not update").
+  // And when the worker opened this build on an older file it kept (2 Jan), the page is new and its data old: nothing
+  // newer is found, so it goes on looking, every half minute, for this build's own file, and loads again once it comes
   let looked = 0;
+  // what a look decides (tools/tests/sw_check.js calls it with made-up values): the build to load the page again for,
+  // with `wait` while a player is dragged on the pitch; null for none. Not twice within two minutes for one build
+  const reloadFor = (o) => {
+    const b = o.found !== o.build ? o.found : o.stale && o.fresh ? o.build : null;
+    if (!b || (o.last && o.last.b === b && o.now - o.last.t < 120000)) return null;      // tried for this build a moment ago: no loop
+    return {b, wait: !!o.dragging};
+  };
   async function newer() {
+    soon();
     if (document.hidden || Date.now() - looked < 10000) return;
     looked = Date.now();
     try {
       const r = await fetch('index.html', {cache: 'no-store'});
       const m = r.ok && (await r.text()).match(/BUILD = '([0-9a-f]{12})'/);
-      if (!m || m[1] === BUILD) return;
+      if (!m) return;
+      // this build's own file can be fetched once the worker answers with it, whole, in place of the older one
+      let fresh = false;
+      if (stale && m[1] === BUILD) {
+        const res = await fetch(APP, {cache: 'no-cache'});
+        fresh = res.ok && !kept(res) && (await res.arrayBuffer()).byteLength > 0;
+      }
       let last = null;
       try { last = JSON.parse(sessionStorage.getItem('anaspl-reload') || 'null'); } catch (e) { last = null; }
-      if (last && last.b === m[1] && Date.now() - last.t < 120000) return;      // tried for this build a moment ago: no loop
+      const to = reloadFor({build: BUILD, found: m[1], stale, fresh, last, now: Date.now(), dragging: document.documentElement.classList.contains('fb-grabbing')});
+      if (!to) return;
       // never under a player being dragged on the pitch: it looks again in a moment
-      if (document.documentElement.classList.contains('fb-grabbing')) { looked = 0; setTimeout(newer, 5000); return; }
-      try { sessionStorage.setItem('anaspl-reload', JSON.stringify({b: m[1], t: Date.now()})); } catch (e) { /* private mode */ }
+      if (to.wait) { looked = 0; setTimeout(newer, 5000); return; }
+      try { sessionStorage.setItem('anaspl-reload', JSON.stringify({b: to.b, t: Date.now()})); } catch (e) { /* private mode */ }
       // the new build arrives softly: the opening screen fades back in, then the page loads again, on the tab it was on
       const gate = $('hq-gate');
       $('hq-msg').textContent = 'Updating…';
